@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Emre YALCIN">
+    <meta name="author" content="Sercan ERPOLAT">
+    <title>Bug Image Recognizer</title>
+    <style>
+        body {
+            font-family: Arial;
+            padding: 20px;
+            background-image: url('static/neu2.png');
+        }
+        
+        h1 {
+            text-align: center;
+            font-family: Calibri;
+        }
+
+        p {
+            font-family: Calibri;
+        }
+        
+        .upload {
+            text-align: center;
+            margin: 20px;
+            padding: 20px;
+            border: 2px solid black;
+            background-color: white;
+            border-radius: 30px;
+        }
+         
+        .result {
+            text-align: center;
+            margin: 20px;
+            padding: 20px;
+            border: 2px solid black;
+            background-color: white;
+            border-radius: 30px;
+            display: none;
+        }
+        
+        .result.show {
+            display: block;
+        }
+        
+        img {
+            max-width: 400px;
+            margin: 10px;
+        }
+        
+        .prediction {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 20px;
+        }
+        
+        .loading {
+            text-align: center;
+            display: none;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .error {
+            color: red;
+            text-align: center;
+            display: none;
+        }
+        
+        .error.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <h1>Bug Image Recognizer</h1>
+    
+    <div class="upload">
+        <img src="{{ url_for('static', filename='neu.png') }}">
+
+        <p>Welcome to the Bug Image Recognizer
+            This is a tool that helps you to recognize aedes or ixodes ricinus or not both in images.
+            
+        </p>
+        <p>Upload an image:</p>
+        <input type="file" id="fileInput" accept="image/*">
+    </div>
+    
+    <div class="loading" id="loading">
+        <p>Loading...</p>
+    </div>
+    
+    <div class="error" id="error"></div>
+    
+    <div class="result" id="result">
+        <div id="imagePreview"></div>
+        <div class="prediction" id="prediction"></div>
+    </div>
+    
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const loading = document.getElementById('loading');
+        const error = document.getElementById('error');
+        const result = document.getElementById('result');
+        const imagePreview = document.getElementById('imagePreview');
+        const prediction = document.getElementById('prediction');
+        
+        fileInput.addEventListener('change', function(e) {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showError('Please select an image file');
+                return;
+            }
+            
+            loading.classList.add('show');
+            error.classList.remove('show');
+            result.classList.remove('show');
+            
+            const formData = new FormData();
+            formData.append('image', file);
+            
+            fetch('/predict', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loading.classList.remove('show');
+                
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+                
+                imagePreview.innerHTML = '<img src="data:image/png;base64,' + data.image + '">';
+                prediction.textContent = 'Result: ' + data.predicted_class;
+                result.classList.add('show');
+            })
+            .catch(err => {
+                loading.classList.remove('show');
+                showError('Error: ' + err.message);
+            });
+        }
+        
+        function showError(message) {
+            error.textContent = message;
+            error.classList.add('show');
+        }
+    </script>
+</body>
+</html>
+
